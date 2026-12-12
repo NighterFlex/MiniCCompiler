@@ -1,5 +1,6 @@
 // The command-line interface reads a source file and shows the selected compiler phase.
 #include "lexer.h"
+#include "parser.h"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -10,7 +11,7 @@ using namespace std;
 namespace {
 
 void showUsage(ostream& output) {
-    output << "Usage: compiler.exe <source.mc> --lex\n";
+    output << "Usage: compiler.exe <source.mc> --lex | --parse | --all\n";
     output << "       compiler.exe --help\n";
 }
 
@@ -50,6 +51,20 @@ void showLexicalResult(const LexicalResult& result) {
     }
 }
 
+void showSyntaxNode(const SyntaxNode& node, size_t depth) {
+    cout << string(depth * 2, ' ');
+    if (node.isToken) {
+        cout << tokenKindName(node.token.kind) << ' ';
+        printLexeme(node.token.text);
+        cout << " (" << node.token.position.line << ':' << node.token.position.column << ")\n";
+        return;
+    }
+    cout << node.rule << '\n';
+    for (const SyntaxNode& child : node.children) {
+        showSyntaxNode(child, depth + 1);
+    }
+}
+
 }
 
 int main(int argc, char* argv[]) {
@@ -57,7 +72,14 @@ int main(int argc, char* argv[]) {
         showUsage(cout);
         return 0;
     }
-    if (argc != 3 || string(argv[2]) != "--lex") {
+    if (argc != 3) {
+        showUsage(cerr);
+        return 2;
+    }
+    const string flag = argv[2];
+    const bool showLex = flag == "--lex" || flag == "--all";
+    const bool showParse = flag == "--parse" || flag == "--all";
+    if (!showLex && !showParse) {
         showUsage(cerr);
         return 2;
     }
@@ -77,11 +99,26 @@ int main(int argc, char* argv[]) {
         cerr << "Could not read source file: " << path << '\n';
         return 2;
     }
-    const LexicalResult result = scanSource(source);
-    showLexicalResult(result);
-    cout.flush();
-    for (const LexicalError& error : result.errors) {
-        cerr << path << ':' << error.position.line << ':' << error.position.column << ": lexical error: " << error.message << '\n';
+    const LexicalResult lexical = scanSource(source);
+    if (showLex) {
+        showLexicalResult(lexical);
+        cout.flush();
     }
-    return result.errors.empty() ? 0 : 1;
+    if (!lexical.errors.empty()) {
+        for (const LexicalError& error : lexical.errors) {
+            cerr << path << ':' << error.position.line << ':' << error.position.column << ": lexical error: " << error.message << '\n';
+        }
+        return 1;
+    }
+
+    const SyntaxResult syntax = parseTokens(lexical.tokens);
+    if (showParse) {
+        cout << (showLex ? "\n" : "") << "Phase 2 - Syntax analysis\n\n";
+        showSyntaxNode(syntax.tree, 0);
+        cout.flush();
+    }
+    for (const SyntaxError& error : syntax.errors) {
+        cerr << path << ':' << error.position.line << ':' << error.position.column << ": syntax error: " << error.message << '\n';
+    }
+    return syntax.errors.empty() ? 0 : 1;
 }
