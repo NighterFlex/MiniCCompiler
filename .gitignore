@@ -1,0 +1,4 @@
+# Local compiler and generated build files.
+*.exe
+*.o
+*.obj
