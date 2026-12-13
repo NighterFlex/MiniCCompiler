@@ -3,12 +3,18 @@
 
 #include "lexer.h"
 
+enum class ValueType { Unchecked, Int, Float, String, Invalid };
+
 // A branch holds a rule and its children. A leaf holds one source token.
 struct SyntaxNode {
     std::string rule;
     Token token{};
     bool isToken = false;
     std::vector<SyntaxNode> children;
+
+    // Filled in by semantic analysis for typed tokens and resolved variable names.
+    ValueType type = ValueType::Unchecked;
+    std::size_t symbolId = 0;
 };
 
 struct SyntaxError {
