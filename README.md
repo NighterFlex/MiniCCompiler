@@ -15,6 +15,19 @@ Under **Program output**, you should see `14`. To compile your own program, repl
 
 Each successful build puts `program.cpp` and `program.exe` in a new folder under `minic-build` in the current directory. Use `--target` or `--all` to see the exact paths. You can also run the generated executable on its own.
 
+### Worked example
+
+This is the MiniC code in `examples/intermediate.mc`.
+
+~~~text
+int answer = 2 + 3 * 4;
+print(answer);
+~~~
+
+The screenshot shows all six compiler phases and the final output, `14`.
+
+![PowerShell running intermediate.mc with --all, showing all six compiler phases and program output 14](design/images/worked-example.png)
+
 ## Compiler phases
 
 | Flag | What it shows |
