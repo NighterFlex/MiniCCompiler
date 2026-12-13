@@ -30,6 +30,10 @@ The screenshot shows all six compiler phases and the final output, `14`.
 
 ## Compiler phases
 
+The pipeline follows a MiniC file through all six phases to the executable and its output.
+
+![The six compiler phases from MiniC source through target code generation to program output](design/images/compilation-pipeline.png)
+
 | Flag | What it shows |
 |---|---|
 | `--lex` | Tokens and the list of identifier names found in the file |
@@ -41,6 +45,20 @@ The screenshot shows all six compiler phases and the final output, `14`.
 | `--all` | All six phases |
 
 The flag selects what you see. For example, `.\compiler.exe examples\intermediate.mc --lex` shows the lexer’s work and then runs the program. Use `.\compiler.exe --help` to list the flags.
+
+## Compiler design
+
+### Architecture
+
+The command-line driver connects the compiler modules. The back end calls MinGW g++ to build the executable, then runs it.
+
+![Compiler architecture showing the command-line driver, front end, intermediate code modules, back end, and Windows tools](design/images/compiler-architecture.png)
+
+### DFA scanner
+
+The scanner reads one character at a time. The arrows show how it recognizes words, numbers, strings, and comments.
+
+![DFA scanner transition diagrams for words, numbers, quoted strings, and slash or comment handling](design/images/scanner-dfa.png)
 
 ## MiniC basics
 
