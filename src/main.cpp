@@ -1,5 +1,6 @@
 #include "ir.h"
 #include "lexer.h"
+#include "optimizer.h"
 #include "parser.h"
 #include "semantic.h"
 #include <fstream>
@@ -12,7 +13,7 @@ using namespace std;
 namespace {
 
 void showUsage(ostream& output) {
-    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --ir | --all\n";
+    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --ir | --opt | --all\n";
     output << "       compiler.exe --help\n";
 }
 
@@ -110,8 +111,9 @@ void showAddress(const Address& address) {
     }
 }
 
-void showIntermediateCode(const vector<Quadruple>& code) {
-    cout << "Phase 4 - Intermediate code generation\n\n";
+// Use the same format before and after optimization so the rows are easy to compare.
+void showQuadruples(const vector<Quadruple>& code, const string& heading) {
+    cout << heading << "\n\n";
     cout << "(operation, first input, second input, result)\n";
     for (const Quadruple& instruction : code) {
         cout << '(' << instruction.operation << ", ";
@@ -143,7 +145,8 @@ int main(int argc, char* argv[]) {
     const bool showParse = flag == "--parse" || flag == "--all";
     const bool showSemantic = flag == "--semantic" || flag == "--all";
     const bool showIr = flag == "--ir" || flag == "--all";
-    if (!showLex && !showParse && !showSemantic && !showIr) {
+    const bool showOpt = flag == "--opt" || flag == "--all";
+    if (!showLex && !showParse && !showSemantic && !showIr && !showOpt) {
         showUsage(cerr);
         return 2;
     }
@@ -209,7 +212,16 @@ int main(int argc, char* argv[]) {
         if (showLex || showParse || showSemantic) {
             cout << '\n';
         }
-        showIntermediateCode(code);
+        showQuadruples(code, "Phase 4 - Intermediate code generation");
+    }
+
+    // Keep both lists so --all can show what the optimizer changed.
+    const vector<Quadruple> optimized = optimizeIntermediateCode(code);
+    if (showOpt) {
+        if (showIr) {
+            cout << '\n';
+        }
+        showQuadruples(optimized, "Phase 5 - Optimization");
     }
     return 0;
 }
