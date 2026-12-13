@@ -1,6 +1,7 @@
 // The command-line interface reads a source file and shows the selected compiler phase.
 #include "lexer.h"
 #include "parser.h"
+#include "semantic.h"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -11,7 +12,7 @@ using namespace std;
 namespace {
 
 void showUsage(ostream& output) {
-    output << "Usage: compiler.exe <source.mc> --lex | --parse | --all\n";
+    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --all\n";
     output << "       compiler.exe --help\n";
 }
 
@@ -65,6 +66,41 @@ void showSyntaxNode(const SyntaxNode& node, size_t depth) {
     }
 }
 
+// Walk the tree and print the tokens that semantic analysis gave a type.
+void showCheckedTokens(const SyntaxNode& node) {
+    if (node.isToken && node.type != ValueType::Unchecked) {
+        cout << left << setw(7) << node.token.position.line << setw(8) << node.token.position.column;
+        cout << setw(9) << valueTypeName(node.type);
+        const string symbol = node.symbolId == 0 ? "-" : "#" + to_string(node.symbolId);
+        cout << setw(8) << symbol << right;
+        printLexeme(node.token.text);
+        cout << '\n';
+    }
+    for (const SyntaxNode& child : node.children) {
+        showCheckedTokens(child);
+    }
+}
+
+void showSemanticResult(const SemanticResult& result, const SyntaxNode& tree) {
+    cout << "Phase 3 - Semantic analysis\n\n";
+    cout << "Symbol table (scope 0 is global)\n";
+    if (result.symbols.empty()) {
+        cout << "(empty)\n";
+    } else {
+        cout << left << setw(8) << "Symbol" << setw(8) << "Scope";
+        cout << setw(9) << "Type" << setw(7) << "Line" << setw(8) << "Column" << "Name\n";
+        for (const Symbol& symbol : result.symbols) {
+            cout << setw(8) << ("#" + to_string(symbol.id)) << setw(8) << symbol.scope;
+            cout << setw(9) << valueTypeName(symbol.type) << setw(7) << symbol.position.line;
+            cout << setw(8) << symbol.position.column << symbol.name << '\n';
+        }
+    }
+    cout << "\nChecked values and operators\n";
+    cout << left << setw(7) << "Line" << setw(8) << "Column";
+    cout << setw(9) << "Type" << setw(8) << "Symbol" << "Text\n";
+    showCheckedTokens(tree);
+}
+
 }
 
 int main(int argc, char* argv[]) {
@@ -79,7 +115,8 @@ int main(int argc, char* argv[]) {
     const string flag = argv[2];
     const bool showLex = flag == "--lex" || flag == "--all";
     const bool showParse = flag == "--parse" || flag == "--all";
-    if (!showLex && !showParse) {
+    const bool showSemantic = flag == "--semantic" || flag == "--all";
+    if (!showLex && !showParse && !showSemantic) {
         showUsage(cerr);
         return 2;
     }
@@ -111,14 +148,30 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const SyntaxResult syntax = parseTokens(lexical.tokens);
+    SyntaxResult syntax = parseTokens(lexical.tokens);
     if (showParse) {
         cout << (showLex ? "\n" : "") << "Phase 2 - Syntax analysis\n\n";
         showSyntaxNode(syntax.tree, 0);
         cout.flush();
     }
-    for (const SyntaxError& error : syntax.errors) {
-        cerr << path << ':' << error.position.line << ':' << error.position.column << ": syntax error: " << error.message << '\n';
+    if (!syntax.errors.empty()) {
+        for (const SyntaxError& error : syntax.errors) {
+            cerr << path << ':' << error.position.line << ':' << error.position.column << ": syntax error: " << error.message << '\n';
+        }
+        return 1;
     }
-    return syntax.errors.empty() ? 0 : 1;
+
+    // A display flag controls the output. Every valid parse still gets checked.
+    const SemanticResult semantic = checkSemantics(syntax.tree);
+    if (showSemantic) {
+        if (showLex || showParse) {
+            cout << '\n';
+        }
+        showSemanticResult(semantic, syntax.tree);
+        cout.flush();
+    }
+    for (const SemanticError& error : semantic.errors) {
+        cerr << path << ':' << error.position.line << ':' << error.position.column << ": semantic error: " << error.message << '\n';
+    }
+    return semantic.errors.empty() ? 0 : 1;
 }
