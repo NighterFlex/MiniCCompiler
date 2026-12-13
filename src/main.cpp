@@ -1,11 +1,14 @@
 #include "ir.h"
 #include "lexer.h"
+#include "native.h"
 #include "optimizer.h"
 #include "parser.h"
 #include "semantic.h"
+#include "target.h"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 using namespace std;
@@ -13,7 +16,7 @@ using namespace std;
 namespace {
 
 void showUsage(ostream& output) {
-    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --ir | --opt | --all\n";
+    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --ir | --opt | --target | --all\n";
     output << "       compiler.exe --help\n";
 }
 
@@ -146,7 +149,8 @@ int main(int argc, char* argv[]) {
     const bool showSemantic = flag == "--semantic" || flag == "--all";
     const bool showIr = flag == "--ir" || flag == "--all";
     const bool showOpt = flag == "--opt" || flag == "--all";
-    if (!showLex && !showParse && !showSemantic && !showIr && !showOpt) {
+    const bool showTarget = flag == "--target" || flag == "--all";
+    if (!showLex && !showParse && !showSemantic && !showIr && !showOpt && !showTarget) {
         showUsage(cerr);
         return 2;
     }
@@ -223,5 +227,28 @@ int main(int argc, char* argv[]) {
         }
         showQuadruples(optimized, "Phase 5 - Optimization");
     }
-    return 0;
+    // Every flag builds and runs the program. The flag only controls the phase details.
+    try {
+        const string target = generateTargetCode(optimized);
+        if (showTarget) {
+            cout << (showOpt ? "\n" : "") << "Phase 6 - Target code generation\n\n";
+            cout << target << '\n';
+        }
+        cout.flush();
+
+        const NativeProgram program = buildNativeProgram(target);
+        if (showTarget) {
+            cout << "Generated C++: " << program.sourcePath << '\n';
+            cout << "Executable: " << program.executablePath << '\n';
+        }
+        cout << "\nProgram output\n";
+        cout.flush();
+        return runNativeProgram(program);
+    } catch (const invalid_argument& error) {
+        cerr << path << ": target code error: " << error.what() << '\n';
+        return 1;
+    } catch (const exception& error) {
+        cerr << path << ": build error: " << error.what() << '\n';
+        return 2;
+    }
 }

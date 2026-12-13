@@ -19,4 +19,4 @@ flowchart TD
 
 MiniC combines the course's two language exercises. It uses MiniC's declarations and control flow, along with CalcLang's exponentiation and print statement. The executable produced by the compiler performs the calculations.
 
-The CLI reads a source path and selects the details to display. When the pipeline is complete, `--all` will display every phase and `--lex` will display only the lexical phase. Both commands will compile and run valid input. A compile error prevents the executable from running.
+The CLI reads a source path and selects the details to display. `--all` displays every phase and `--lex` displays only the lexical phase. Both commands compile and run valid input. A compile error prevents the executable from running.
