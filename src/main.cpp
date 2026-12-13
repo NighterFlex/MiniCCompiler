@@ -1,4 +1,4 @@
-// The command-line interface reads a source file and shows the selected compiler phase.
+#include "ir.h"
 #include "lexer.h"
 #include "parser.h"
 #include "semantic.h"
@@ -12,7 +12,7 @@ using namespace std;
 namespace {
 
 void showUsage(ostream& output) {
-    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --all\n";
+    output << "Usage: compiler.exe <source.mc> --lex | --parse | --semantic | --ir | --all\n";
     output << "       compiler.exe --help\n";
 }
 
@@ -66,7 +66,6 @@ void showSyntaxNode(const SyntaxNode& node, size_t depth) {
     }
 }
 
-// Walk the tree and print the tokens that semantic analysis gave a type.
 void showCheckedTokens(const SyntaxNode& node) {
     if (node.isToken && node.type != ValueType::Unchecked) {
         cout << left << setw(7) << node.token.position.line << setw(8) << node.token.position.column;
@@ -101,6 +100,33 @@ void showSemanticResult(const SemanticResult& result, const SyntaxNode& tree) {
     showCheckedTokens(tree);
 }
 
+void showAddress(const Address& address) {
+    if (address.kind == AddressKind::Empty) {
+        cout << '-';
+    } else if (address.type == ValueType::String) {
+        printLexeme(address.text);
+    } else {
+        cout << address.text;
+    }
+}
+
+void showIntermediateCode(const vector<Quadruple>& code) {
+    cout << "Phase 4 - Intermediate code generation\n\n";
+    cout << "(operation, first input, second input, result)\n";
+    for (const Quadruple& instruction : code) {
+        cout << '(' << instruction.operation << ", ";
+        showAddress(instruction.first);
+        cout << ", ";
+        showAddress(instruction.second);
+        cout << ", ";
+        showAddress(instruction.result);
+        cout << ")\n";
+    }
+    if (code.empty()) {
+        cout << "(no instructions)\n";
+    }
+}
+
 }
 
 int main(int argc, char* argv[]) {
@@ -116,7 +142,8 @@ int main(int argc, char* argv[]) {
     const bool showLex = flag == "--lex" || flag == "--all";
     const bool showParse = flag == "--parse" || flag == "--all";
     const bool showSemantic = flag == "--semantic" || flag == "--all";
-    if (!showLex && !showParse && !showSemantic) {
+    const bool showIr = flag == "--ir" || flag == "--all";
+    if (!showLex && !showParse && !showSemantic && !showIr) {
         showUsage(cerr);
         return 2;
     }
@@ -128,7 +155,7 @@ int main(int argc, char* argv[]) {
     }
     string source;
     char buffer[4096];
-    // The last read can contain bytes even when it fills only part of the buffer.
+    // The final read can contain bytes even when it fills only part of the buffer.
     while (input.read(buffer, sizeof(buffer)) || input.gcount() > 0) {
         source.append(buffer, static_cast<size_t>(input.gcount()));
     }
@@ -161,7 +188,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // A display flag controls the output. Every valid parse still gets checked.
     const SemanticResult semantic = checkSemantics(syntax.tree);
     if (showSemantic) {
         if (showLex || showParse) {
@@ -173,5 +199,17 @@ int main(int argc, char* argv[]) {
     for (const SemanticError& error : semantic.errors) {
         cerr << path << ':' << error.position.line << ':' << error.position.column << ": semantic error: " << error.message << '\n';
     }
-    return semantic.errors.empty() ? 0 : 1;
+    if (!semantic.errors.empty()) {
+        return 1;
+    }
+
+    // Run this phase for every valid program. The flag only decides what to show.
+    const vector<Quadruple> code = generateIntermediateCode(syntax.tree);
+    if (showIr) {
+        if (showLex || showParse || showSemantic) {
+            cout << '\n';
+        }
+        showIntermediateCode(code);
+    }
+    return 0;
 }

@@ -17,7 +17,8 @@ Set-Location 'E:\repos\MiniCCompiler'
 | `.\compiler.exe examples\lexer.mc --lex` | Tokens and the scanner's identifier table |
 | `.\compiler.exe examples\parser-expression.mc --parse` | The syntax tree for a short arithmetic expression |
 | `.\compiler.exe examples\semantic.mc --semantic` | Declared variables, scopes, and the types the compiler checked |
-| `.\compiler.exe examples\semantic.mc --all` | All three implemented compiler phases |
+| `.\compiler.exe examples\intermediate.mc --ir` | The four-part instructions for a short arithmetic example |
+| `.\compiler.exe examples\semantic.mc --all` | All four implemented compiler phases |
 
 Replace the example path with your own `.mc` file. Put quotes around a path that contains spaces. The flag chooses which phase details are shown. Errors from any phase reached by the compiler still appear.
 
@@ -38,6 +39,7 @@ Run `$LASTEXITCODE` immediately after the compiler command you want to check.
 .\test-lexer.ps1
 .\test-parser.ps1
 .\test-semantic.ps1
+.\test-ir.ps1
 ~~~
 
 Each script runs its example files and checks the expected output. Run `.\build.ps1` first so the tests use your latest build.
