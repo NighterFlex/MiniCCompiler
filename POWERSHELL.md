@@ -1,0 +1,43 @@
+# MiniCCompiler PowerShell commands
+
+## Open the project and build
+
+~~~powershell
+Set-Location 'E:\repos\MiniCCompiler'
+.\build.ps1
+.\compiler.exe --help
+~~~
+
+`Set-Location` opens the project folder, `build.ps1` creates `compiler.exe`, and `--help` lists the compiler flags. Run the build again after changing the C++ code.
+
+## Inspect a source file
+
+| Command | What it shows |
+|---|---|
+| `.\compiler.exe examples\lexer.mc --lex` | Tokens and the scanner's identifier table |
+| `.\compiler.exe examples\parser-expression.mc --parse` | The syntax tree for a short arithmetic expression |
+| `.\compiler.exe examples\semantic.mc --semantic` | Declared variables, scopes, and the types the compiler checked |
+| `.\compiler.exe examples\semantic.mc --all` | All three implemented compiler phases |
+
+Replace the example path with your own `.mc` file. Put quotes around a path that contains spaces. The flag chooses which phase details are shown. Errors from any phase reached by the compiler still appear.
+
+## Try examples with errors
+
+| Command | What to look for |
+|---|---|
+| `.\compiler.exe examples\lexer-errors.mc --lex` | Invalid characters and unterminated text |
+| `.\compiler.exe examples\parser-errors.mc --parse` | Missing punctuation, a missing value, and recovery at later statements |
+| `.\compiler.exe examples\semantic-errors.mc --semantic` | Undeclared names, duplicate declarations, and incompatible types |
+| `$LASTEXITCODE` | The last executable's exit code. `0` means success, `1` means a source error, and `2` means a command or file error |
+
+Run `$LASTEXITCODE` immediately after the compiler command you want to check.
+
+## Run the checks
+
+~~~powershell
+.\test-lexer.ps1
+.\test-parser.ps1
+.\test-semantic.ps1
+~~~
+
+Each script runs its example files and checks the expected output. Run `.\build.ps1` first so the tests use your latest build.
