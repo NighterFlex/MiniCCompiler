@@ -38,13 +38,15 @@ Run `$LASTEXITCODE` immediately after the compiler command you want to check.
 
 ## Run the checks
 
+Run these commands from the project root. The quotes are needed because the test folder name contains a space.
+
 ~~~powershell
-.\test-lexer.ps1
-.\test-parser.ps1
-.\test-semantic.ps1
-.\test-ir.ps1
-.\test-optimization.ps1
-.\test-target.ps1
+& ".\powershell tests\test-lexer.ps1"
+& ".\powershell tests\test-parser.ps1"
+& ".\powershell tests\test-semantic.ps1"
+& ".\powershell tests\test-ir.ps1"
+& ".\powershell tests\test-optimization.ps1"
+& ".\powershell tests\test-target.ps1"
 ~~~
 
 Each script runs its example files and checks the expected output. Run `.\build.ps1` first so the tests use your latest build.
