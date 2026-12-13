@@ -28,6 +28,20 @@ The screenshot shows all six compiler phases and the final output, `14`.
 
 ![PowerShell running intermediate.mc with --all, showing all six compiler phases and program output 14](design/images/worked-example.png)
 
+## MiniC playground
+
+The playground lets you edit MiniC code and follow it through the six compiler phases. Here, the Optimized tab shows the instructions before and after optimization, and the program prints 14.
+
+![MiniC playground showing the source code, instructions before and after optimization, and program output 14](design/images/ui-playground.png)
+
+With Node.js 18 or later installed, run the following from the project folder after building the compiler.
+
+~~~powershell
+node .\UI\server.js
+~~~
+
+Open [the playground](http://127.0.0.1:8080) in your browser. See the [UI setup guide](UI/README.md) for details.
+
 ## Compiler phases
 
 The pipeline follows a MiniC file through all six phases to the executable and its output.

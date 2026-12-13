@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MiniCCompiler Playground</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="wrapper topbar-inner">
+            <div class="brand">
+                <span class="brand-icon" aria-hidden="true">&gt;_</span>
+                <span>MiniCCompiler</span>
+                <span class="brand-divider" aria-hidden="true"></span>
+                <span class="brand-section">Playground</span>
+            </div>
+            <button type="button" id="run" class="run-button" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>
+                <span aria-hidden="true">▶</span> <span id="run-label">Compile &amp; run</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="wrapper">
+        <div class="page-heading">
+            <div>
+                <h1>MiniC playground</h1>
+                <p>Edit a program and follow it through the compiler.</p>
+            </div>
+            <span class="status" id="status" role="status">Loading examples…</span>
+        </div>
+
+        <div class="workspace">
+            <section class="panel source-panel" aria-labelledby="source-heading">
+                <div class="panel-heading source-heading">
+                    <h2 id="source-heading">Source code</h2>
+                    <div class="source-actions">
+                        <label class="sr-only" for="examples">Choose an example</label>
+                        <select id="examples" disabled><option value="">Examples</option></select>
+                        <button type="button" id="open-file" class="quiet-button">Open .mc</button>
+                        <input type="file" id="source-file" accept=".mc" hidden>
+                    </div>
+                </div>
+                <div class="editor">
+                    <div class="filebar"><span id="filename">intermediate.mc</span><span>MiniC</span></div>
+                    <div class="editor-body">
+                        <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+                        <textarea id="source" aria-label="MiniC source code" spellcheck="false"
+                            autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+                    </div>
+                </div>
+                <p class="editor-footer"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run</p>
+            </section>
+
+            <div class="results">
+                <section class="panel phase-panel" aria-labelledby="details-heading">
+                    <div class="panel-heading"><h2 id="details-heading">Compiler details</h2></div>
+                    <div class="tabs" id="phase-tabs" role="tablist" aria-label="Compiler phases">
+                        <button type="button" role="tab" id="tab-tokens" data-phase="tokens" aria-controls="phase-content" aria-selected="true">Tokens</button>
+                        <button type="button" role="tab" id="tab-parse" data-phase="parse" aria-controls="phase-content" aria-selected="false" tabindex="-1">Parse tree</button>
+                        <button type="button" role="tab" id="tab-symbols" data-phase="symbols" aria-controls="phase-content" aria-selected="false" tabindex="-1">Symbols</button>
+                        <button type="button" role="tab" id="tab-ir" data-phase="ir" aria-controls="phase-content" aria-selected="false" tabindex="-1">IR</button>
+                        <button type="button" role="tab" id="tab-optimized" data-phase="optimized" aria-controls="phase-content" aria-selected="false" tabindex="-1">Optimized</button>
+                        <button type="button" role="tab" id="tab-target" data-phase="target" aria-controls="phase-content" aria-selected="false" tabindex="-1">Target</button>
+                    </div>
+                    <div id="phase-content" class="phase-content" role="tabpanel" aria-labelledby="tab-tokens" tabindex="0">
+                        <p class="empty">Run a program to see its compiler phases here.</p>
+                    </div>
+                </section>
+
+                <section class="panel output-panel" aria-labelledby="output-heading">
+                    <div class="panel-heading"><h2 id="output-heading">Program output</h2></div>
+                    <pre id="output" aria-live="polite" class="output empty">Output will appear here.</pre>
+                    <div id="diagnostics" class="diagnostics" hidden>
+                        <div class="diagnostic-heading">
+                            <h3>Diagnostics</h3>
+                            <button type="button" class="quiet-button" id="jump-to-error" hidden>Go to error</button>
+                        </div>
+                        <pre id="error-text" role="alert"></pre>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
